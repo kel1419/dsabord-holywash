@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard Holywash — Final</title>
+
+<!-- Fonts & libs -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#0f0f10; --card:#161616; --muted:#bfbfbf; --accent:#b30000; --accent2:#e53946; --input:#232323;
+}
+*{box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:#eee;margin:0;padding:18px}
+header{background:linear-gradient(90deg,var(--accent),#ff1a1a);padding:14px;border-radius:8px;color:#fff;font-weight:700;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.45)}
+.container{max-width:1200px;margin:18px auto;display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+.card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 28px rgba(179,0,0,0.06);transition:transform .12s}
+.card:hover{transform:translateY(-3px)}
+h2{margin:0 0 8px;color:var(--accent);font-size:1.05rem}
+.label{display:block;color:var(--muted);font-weight:600;margin-top:8px}
+.input, input[type="text"], input[type="number"], input[type="month"], select{
+  width:100%;padding:9px;border-radius:8px;border:1px solid #333;background:var(--input);color:#fff;font-size:0.95rem;
+}
+.row{display:flex;gap:10px}
+button{background:var(--accent);color:#fff;border:0;padding:10px;border-radius:8px;cursor:pointer;font-weight:700}
+button:hover{background:var(--accent2)}
+.small{padding:7px 10px;font-size:0.9rem}
+.controls{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.fullwidth{grid-column:1 / -1;margin-top:16px}
+canvas{background:transparent;border-radius:8px}
+.tableWrap{max-height:460px;overflow:auto;border:1px solid #242424;border-radius:8px;padding:8px;margin-top:12px}
+table{width:100%;border-collapse:collapse;color:#eee}
+th{background:var(--accent);padding:10px;font-weight:700;position:sticky;top:0}
+td{padding:10px;text-align:center;border-bottom:1px solid #232323}
+tbody tr:nth-child(even){background:#151515}
+tbody tr:hover{background:rgba(179,0,0,0.05)}
+.btn-edit{background:#ff8a8a;color:#2b0000;border:0;padding:6px 8px;border-radius:6px;cursor:pointer}
+.btn-del{background:#8a0000;color:#fff;border:0;padding:6px 8px;border-radius:6px;cursor:pointer}
+.progressWrap{background:#222;height:14px;border-radius:999px;overflow:hidden;border:1px solid #2b2b2b;margin-top:10px}
+.progressBar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+.meta{color:var(--muted);font-size:0.9rem;margin-top:6px}
+.statRow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.stat{flex:1;background:#141414;padding:12px;border-radius:8px;text-align:center}
+.stat .v{font-weight:800;font-size:1.25rem;color:#fff}
+.footer-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fileInput{display:none}
+@media (max-width:980px){
+  .container{grid-template-columns:1fr;padding:10px}
+  .card{padding:12px}
+}
+</style>
+</head>
+<body>
+<header>Dashboard Holywash — Final (Export / Import / Print)</header>
+
+<div class="container" style="margin-top:18px">
+  <!-- LEFT -->
+  <div class="card">
+    <h2>Kontrol & Statistik</h2>
+
+    <label class="label">Pilih Bulan</label>
+    <div class="row">
+      <input id="monthInput" type="month" class="input" />
+    </div>
+
+    <label class="label">Tanggal</label>
+    <input id="tanggalInput" type="text" placeholder="Pilih tanggal" readonly class="input">
+
+    <label class="label">Jumlah Mobil</label>
+    <input id="jumlahInput" type="number" min="0" class="input" placeholder="Masukkan jumlah">
+
+    <div class="controls">
+      <button id="saveBtn">Tambah</button>
+      <button class="small" id="editCancelBtn" style="display:none">Batal Edit</button>
+      <button class="small" id="clearMonthBtn">Hapus Bulan</button>
+    </div>
+
+    <label class="label">Target Bulanan</label>
+    <div class="row">
+      <input id="targetInput" type="number" class="input" placeholder="Masukkan target">
+      <button class="small" id="setTargetBtn">Set</button>
+    </div>
+
+    <div class="statRow" aria-live="polite">
+      <div class="stat">
+        <div class="v" id="statTotal">0</div>
+        <div class="meta">Total (bulan aktif)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="statTarget">0</div>
+        <div class="meta">Target Bulanan</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="statSisa">0</div>
+        <div class="meta">Sisa Hari</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="statPerDay">0</div>
+        <div class="meta">Target / Hari</div>
+      </div>
+    </div>
+
+    <div class="meta">Progress Bulan</div>
+    <div class="progressWrap"><div id="progressBar" class="progressBar" style="width:0%"></div></div>
+
+    <div style="margin-top:12px">
+      <label class="label">Tampilkan grafik bulan (opsional)</label>
+      <input id="chartOverride" type="month" class="input" />
+      <small class="meta">Kosong = gunakan bulan aktif</small>
+    </div>
+
+    <div class="fullwidth" style="margin-top:14px">
+      <canvas id="monthlyChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="card rightSticky">
+    <h2>Operasi Data</h2>
+    <div class="meta">Bulan aktif: <strong id="activeLabel"></strong></div>
+
+    <div style="margin-top:12px" class="footer-actions">
+      <button id="exportCsvBtn">Export CSV</button>
+      <label for="importCsv" style="cursor:pointer" class="small" title="Import CSV"><input id="importCsv" type="file" accept=".csv" class="fileInput">Import CSV</label>
+      <button id="printBtn">Cetak / PDF</button>
+    </div>
+	<div>
+<button onclick="window.location.href='karyawan1.html'">
+  Lihat Data Karyawan
+</button>
+<div>
+<meta charset="UTF-8">
+<title>Karyawan Bertugas Hari Ini</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #111; color: #fff; }
+  table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+  th, td { padding: 8px 12px; border: 1px solid #444; }
+  th { background: #222; }
+</style>
+</head>
+<body>
+h1>Karyawan Bertugas Hari Ini</h1>
+
+<div id="listShift"></div>
+
+<script>
+const KEY = "holywash_v2";
+const db = JSON.parse(localStorage.getItem(KEY) || '{"pagi":[],"middle":[],"malam":[]}');
+
+function renderTugasHariIni() {
+  const today = ["minggu","senin","selasa","rabu","kamis","jumat","sabtu"][new Date().getDay()];
+  const shifts = { pagi: "Shift Pagi", middle: "Shift Middle", malam: "Shift Malam" };
+
+  const container = document.getElementById("listShift");
+  container.innerHTML = "";
+
+  Object.keys(shifts).forEach(shift => {
+    let dataShift = db[shift].filter(emp => {
+      const isOff = emp.off && emp.off.trim() !== "" && (emp.off === today || emp.off.includes(today));
+      return !isOff; // hanya yang tidak OFF
+    });
+
+    let html = `<h2>${shifts[shift]}</h2>`;
+    if (dataShift.length > 0) {
+      html += `
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Jabatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dataShift.map(emp => `
+              <tr>
+                <td>${emp.nama}</td>
+                <td>${emp.jabatan}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    } else {
+      html += `<p><i>Tidak ada karyawan bertugas.</i></p>`;
+    }
+
+    container.innerHTML += html;
+  });
+}
+
+renderTugasHariIni();
+</script>
+</div>
+
+</div>
+<script>
+function loadTabel() {
+  fetch('karyawan1.html') // ganti dengan nama file tabel kamu
+    .then(res => res.text())
+    .then(html => {
+      let parser = new DOMParser();
+      let doc = parser.parseFromString(html, 'text/html');
+
+      let tabel = doc.querySelector('#tbl-realtime'); // ambil tabel berdasarkan ID
+      if (tabel) {
+        document.getElementById('container').innerHTML = tabel.outerHTML;
+      } else {
+        document.getElementById('container').innerHTML = "<p>Tabel tidak ditemukan</p>";
+      }
+    })
+    .catch(err => {
+      document.getElementById('container').innerHTML = "<p>Gagal memuat tabel</p>";
+      console.error(err);
+    });
+}
+</script>
+
+  </div>
+
+</div>
+
+<!-- Table -->
+<div class="fullwidth card" style="max-width:1200px;margin:18px auto">
+  <h2>Data Bulanan</h2>
+  <div class="tableWrap">
+    <table aria-label="Tabel data bulanan">
+      <thead><tr><th style="width:160px">Tanggal</th><th>Jumlah</th><th style="width:170px">Aksi</th></tr></thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot>
+        <tr><td style="text-align:right;font-weight:700">Total:</td><td id="tableTotal">0</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+/* ---------- State & storage ---------- */
+const STORAGE_PREFIX = 'holywash'; // key: holywash_YYYY_MM
+let state = { target:0, data:[] }; // for current month
+let currentYear = null, currentMonthIndex = null; // 0-based monthIndex
+let editingIndex = -1; // -1 means adding
+let fp = null;
+let chart = null;
+
+/* ---------- Helpers ---------- */
+function keyFor(y,mIdx){ return `${STORAGE_PREFIX}_${y}_${String(mIdx+1).padStart(2,'0')}`; }
+function saveCurrent(){ if(currentYear==null) return; localStorage.setItem(keyFor(currentYear,currentMonthIndex), JSON.stringify(state)); }
+function loadMonth(y,mIdx){ // save previous then load
+  if(currentYear!=null && (currentYear!==y || currentMonthIndex!==mIdx)) saveCurrent();
+  currentYear=y; currentMonthIndex=mIdx;
+  const raw = localStorage.getItem(keyFor(y,mIdx));
+  state = raw ? JSON.parse(raw) : { target:0, data:[] };
+  // normalize
+  state.data = (state.data||[]).map(r => ({ tanggal: normalizeDateDisplay(r.tanggal), jumlah: Number(r.jumlah) }));
+}
+function normalizeDateDisplay(s){
+  if(!s) return s;
+  // if ISO YYYY-MM-DD
+  if(s.includes('-') && s.length===10){
+    const [y,m,d]=s.split('-'); return `${String(Number(d))}/${String(Number(m)).padStart(2,'0')}/${y}`;
+  }
+  // D/M/YYYY or DD/MM/YYYY
+  const parts = s.split('/');
+  if(parts.length===3){
+    const d = String(Number(parts[0])); // no leading zero for day (user requested examples like 1/08/2025)
+    const m = String(Number(parts[1])).padStart(2,'0');
+    const y = parts[2];
+    return `${d}/${m}/${y}`;
+  }
+  return s;
+}
+function parseDisplayToDate(s){
+  const [d,m,y] = s.split('/').map(Number);
+  return new Date(y, m-1, d);
+}
+function daysInMonth(y,mIdx){ return new Date(y, mIdx+1, 0).getDate(); }
+function isoFromDisplay(s){
+  const [d,m,y] = s.split('/').map(Number);
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+/* ---------- DOM refs ---------- */
+const monthInput = document.getElementById('monthInput');
+const tanggalInput = document.getElementById('tanggalInput');
+const jumlahInput = document.getElementById('jumlahInput');
+const saveBtn = document.getElementById('saveBtn');
+const editCancelBtn = document.getElementById('editCancelBtn');
+const clearMonthBtn = document.getElementById('clearMonthBtn');
+const targetInput = document.getElementById('targetInput');
+const setTargetBtn = document.getElementById('setTargetBtn');
+const chartOverride = document.getElementById('chartOverride');
+const activeLabel = document.getElementById('activeLabel');
+const tableBody = document.getElementById('tableBody');
+const tableTotal = document.getElementById('tableTotal');
+const statTotal = document.getElementById('statTotal');
+const statTarget = document.getElementById('statTarget');
+const statSisa = document.getElementById('statSisa');
+const statPerDay = document.getElementById('statPerDay');
+const progressBar = document.getElementById('progressBar');
+const exportCsvBtn = document.getElementById('exportCsvBtn');
+const importCsvInput = document.getElementById('importCsv');
+const printBtn = document.getElementById('printBtn');
+
+/* ---------- Flatpickr init / refresh ---------- */
+function refreshFlatpickr(){
+  const disabled = state.data.map((r,idx) => idx===editingIndex ? null : isoFromDisplay(r.tanggal)).filter(Boolean);
+  if(fp){ fp.destroy(); fp = null; }
+  fp = flatpickr("#tanggalInput", {
+    dateFormat: "j/m/Y", // day without leading zero per user request: 1/08/2025
+    disable: disabled,
+    onChange: (selectedDates, str) => {
+      // if user picks date that is in different month, auto-change month
+      if(selectedDates.length){
+        const dt = selectedDates[0];
+        if(dt.getFullYear() !== currentYear || dt.getMonth() !== currentMonthIndex){
+          loadMonth(dt.getFullYear(), dt.getMonth());
+          monthInput.value = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+          renderAll();
+        }
+      }
+    }
+  });
+}
+
+/* ---------- Chart ---------- */
+function getChartMonthYear(){
+  const override = chartOverride.value;
+  if(override){ const [y,m]=override.split('-').map(Number); return { y, mIdx: m-1 }; }
+  return { y: currentYear, mIdx: currentMonthIndex };
+}
+
+function renderChart(){
+  const { y, mIdx } = getChartMonthYear();
+  const dim = daysInMonth(y,mIdx);
+  const labels = [];
+  const values = [];
+  for(let d=1; d<=dim; d++){
+    labels.push(String(d));
+    const found = state.data.find(r => {
+      const dt = parseDisplayToDate(r.tanggal);
+      return dt.getFullYear()===y && dt.getMonth()===mIdx && dt.getDate()===d;
+    });
+    values.push(found ? found.jumlah : 0);
+  }
+
+  // target per day
+  const targetPerDay = (state.target || 0) / dim;
+
+  const ctx = document.getElementById('monthlyChart').getContext('2d');
+
+  // create two gradients
+  const gradPass = ctx.createLinearGradient(0,0,0,300);
+  gradPass.addColorStop(0,'rgba(255,120,120,0.95)');
+  gradPass.addColorStop(1,'rgba(255,200,200,0.5)');
+  const gradFail = ctx.createLinearGradient(0,0,0,300);
+  gradFail.addColorStop(0,'rgba(170,0,0,0.95)');
+  gradFail.addColorStop(1,'rgba(255,90,90,0.45)');
+
+  const bg = values.map(v => v >= targetPerDay ? gradPass : gradFail);
+
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: bg, borderRadius:6 }] },
+    options: {
+      maintainAspectRatio:false, responsive:true,
+      scales:{ x:{ ticks:{ color:'#fff' } }, y:{ beginAtZero:true, ticks:{ color:'#fff' } } },
+      plugins:{
+        legend:{ display:false },
+        tooltip:{
+          callbacks:{
+            title: (items) => {
+              if(!items || !items.length) return '';
+              const idx = items[0].dataIndex;
+              const day = idx + 1;
+              const mm = String((mIdx+1)).padStart(2,'0');
+              return `${day}/${mm}/${y}`;
+            },
+            label: (ctxItem) => {
+              const val = ctxItem.raw || 0;
+              const dimLocal = daysInMonth(y,mIdx);
+              const targetPerDayLocal = (state.target || 0) / dimLocal;
+              const pct = state.target ? Math.round(( (state.data.filter(r=>{ const dt=parseDisplayToDate(r.tanggal); return dt.getFullYear()===y && dt.getMonth()===mIdx; }).reduce((a,b)=>a+b.jumlah,0) + val ) / state.target)*100) : 0;
+              return [`Jumlah: ${val}`, `Target/hari: ${Math.ceil(targetPerDayLocal)}`, `Progress(gab): ${pct}%`];
+            }
+          }
+        }
+      }
+    }
+  });
+
+  activeLabel.textContent = `${String(mIdx+1).padStart(2,'0')}/${y}`;
+}
+
+/* ---------- Table ---------- */
+function renderTable(){
+  state.data.sort((a,b) => parseDisplayToDate(a.tanggal) - parseDisplayToDate(b.tanggal));
+  tableBody.innerHTML = '';
+  if(state.data.length===0){
+    tableBody.innerHTML = `<tr><td colspan="3" style="color:#ccc">Belum ada data</td></tr>`;
+  } else {
+    state.data.forEach((r, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.tanggal}</td><td>${r.jumlah}</td>
+        <td>
+          <button class="btn-edit" onclick="startEdit(${idx})">Edit</button>
+          <button class="btn-del" onclick="deleteRow(${idx})">Delete</button>
+        </td>`;
+      tableBody.appendChild(tr);
+    });
+  }
+  const total = state.data.reduce((a,b)=> a + Number(b.jumlah), 0);
+  tableTotal.textContent = total;
+}
+
+/* ---------- Stats ---------- */
+function updateStats(){
+  const y = currentYear, mIdx = currentMonthIndex;
+  const dim = daysInMonth(y,mIdx);
+  const total = state.data.filter(r=> { const dt=parseDisplayToDate(r.tanggal); return dt.getFullYear()===y && dt.getMonth()===mIdx; }).reduce((a,b)=>a+Number(b.jumlah),0);
+  const recordedCount = new Set(state.data.filter(r=>{ const dt=parseDisplayToDate(r.tanggal); return dt.getFullYear()===y && dt.getMonth()===mIdx; }).map(r=>r.tanggal)).size;
+  const sisa = Math.max(0, dim - recordedCount);
+  const perDay = sisa>0 ? Math.ceil(((state.target||0) - total) / sisa) : 0;
+  statTotal.textContent = total;
+  statTarget.textContent = state.target || 0;
+  statSisa.textContent = sisa;
+  statPerDay.textContent = perDay;
+  const percent = state.target ? Math.min(100, Math.round((total / state.target) * 100)) : 0;
+  progressBar.style.width = `${percent}%`;
+}
+
+/* ---------- CRUD ---------- */
+function handleSave(){
+  const raw = tanggalInput.value; // j/m/Y or d/m/Y
+  const jumlah = Number(jumlahInput.value) || 0;
+  if(!raw) { alert('Pilih tanggal'); return; }
+  if(jumlah <= 0) { alert('Masukkan jumlah > 0'); return; }
+  const display = normalizeDateDisplay(raw);
+
+  if(editingIndex >= 0){
+    // conflict?
+    const conflict = state.data.findIndex((r,i)=> i!==editingIndex && r.tanggal === display);
+    if(conflict >= 0){ alert('Tanggal sudah terisi di baris lain'); return; }
+    state.data[editingIndex].tanggal = display;
+    state.data[editingIndex].jumlah = jumlah;
+    editingIndex = -1;
+    saveBtn.textContent = 'Tambah';
+    editCancelBtn.style.display = 'none';
+  } else {
+    if(state.data.some(r => r.tanggal === display)){ alert('Tanggal sudah terisi — gunakan edit'); return; }
+    state.data.push({ tanggal: display, jumlah });
+  }
+  saveCurrent();
+  refreshFlatpickr();
+  renderAll();
+  tanggalInput.value = '';
+  jumlahInput.value = '';
+}
+
+function startEdit(idx){
+  const row = state.data[idx];
+  // fill inputs (pad day to 2 digits for datepicker input)
+  const parts = row.tanggal.split('/');
+  const day = String(Number(parts[0])).padStart(2,'0');
+  const month = parts[1];
+  const year = parts[2];
+  tanggalInput.value = `${day}/${month}/${year}`;
+  jumlahInput.value = row.jumlah;
+  editingIndex = idx;
+  saveBtn.textContent = 'Update';
+  editCancelBtn.style.display = 'inline-block';
+  refreshFlatpickr();
+  // scroll to table
+  tableBody.parentElement.scrollIntoView({behavior:'smooth'});
+}
+function cancelEdit(){
+  editingIndex = -1;
+  tanggalInput.value = '';
+  jumlahInput.value = '';
+  saveBtn.textContent = 'Tambah';
+  editCancelBtn.style.display = 'none';
+  refreshFlatpickr();
+}
+function deleteRow(idx){
+  if(!confirm('Hapus data ini?')) return;
+  state.data.splice(idx,1);
+  saveCurrent();
+  refreshFlatpickr();
+  renderAll();
+}
+
+/* ---------- Export / Import / Print ---------- */
+function exportCsv(){
+  const header = ['tanggal','jumlah','target'];
+  const rows = state.data.map(r => [r.tanggal, r.jumlah, state.target || '']);
+  const csv = [header.join(','), ...rows.map(r=> r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const filename = `${keyFor(currentYear,currentMonthIndex)}.csv`;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function importCsvFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = reader.result;
+    const lines = text.split(/\r?\n/).filter(l=>l.trim()!=='');
+    if(lines.length===0) return alert('CSV kosong');
+    const header = lines[0].toLowerCase().split(',').map(h=>h.replace(/"/g,'').trim());
+    const hasTanggal = header.includes('tanggal');
+    const hasJumlah = header.includes('jumlah');
+    if(!hasTanggal || !hasJumlah) return alert('CSV harus memiliki header "tanggal" dan "jumlah"');
+    const rows = lines.slice(1).map(line=>{
+      // basic CSV parse (handles quoted)
+      const cols = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      return cols.map(c => c.replace(/^"|"$/g,'').trim());
+    }).filter(r=> r.length>=2);
+    const imported = rows.map(cols => {
+      const tIdx = header.indexOf('tanggal');
+      const jIdx = header.indexOf('jumlah');
+      const t = cols[tIdx] || '';
+      const j = Number(cols[jIdx]||0);
+      return { tanggal: normalizeDateDisplay(t), jumlah: j };
+    });
+    // ask user: merge or overwrite
+    const opt = confirm(`CSV terdeteksi ${imported.length} baris.\nPilih OK = gabungkan (merge) dengan data existing.\nPilih Batal = timpa bulan aktif.`);
+    if(!opt){
+      state.data = imported;
+    } else {
+      // merge: for same tanggal, replace; otherwise append
+      imported.forEach(im => {
+        const idx = state.data.findIndex(s => s.tanggal === im.tanggal);
+        if(idx>=0) state.data[idx].jumlah = im.jumlah;
+        else state.data.push(im);
+      });
+    }
+    saveCurrent();
+    refreshFlatpickr();
+    renderAll();
+    alert('Import selesai');
+  };
+  reader.readAsText(file,'UTF-8');
+}
+
+/* ---------- Misc ---------- */
+function setTarget(){
+  state.target = Number(targetInput.value) || 0;
+  saveCurrent();
+  updateStats();
+  renderChart();
+}
+function clearMonth(){
+  if(!confirm('Hapus semua data bulan ini?')) return;
+  state = { target:0, data:[] };
+  saveCurrent();
+  refreshFlatpickr();
+  renderAll();
+}
+function printPage(){
+  window.print();
+}
+
+/* ---------- renderAll ---------- */
+function renderAll(){
+  renderTable();
+  renderChart();
+  updateStats();
+}
+
+/* ---------- init ---------- */
+(function init(){
+  // set monthInput to current month
+  const now = new Date();
+  monthInput.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  // load that month
+  const [initY, initM] = monthInput.value.split('-').map(Number);
+  loadMonth(initY, initM-1);
+  targetInput.value = state.target || '';
+  refreshFlatpickr();
+  renderAll();
+
+  // events
+  monthInput.addEventListener('change', ()=> {
+    const [y,m] = monthInput.value.split('-').map(Number);
+    loadMonth(y,m-1);
+    targetInput.value = state.target || '';
+    editingIndex = -1;
+    saveBtn.textContent = 'Tambah';
+    editCancelBtn.style.display = 'none';
+    refreshFlatpickr();
+    renderAll();
+  });
+  saveBtn.addEventListener('click', handleSave);
+  editCancelBtn.addEventListener('click', cancelEdit);
+  clearMonthBtn.addEventListener('click', clearMonth);
+  setTargetBtn.addEventListener('click', setTarget);
+  chartOverride.addEventListener('change', ()=> { renderChart(); updateStats(); });
+
+  exportCsvBtn.addEventListener('click', exportCsv);
+  importCsvInput.addEventListener('change', (e)=> {
+    const file = e.target.files[0];
+    if(file) importCsvFile(file);
+    // clear input
+    importCsvInput.value = '';
+  });
+  printBtn.addEventListener('click', printPage);
+})();
+
+/* expose functions used inline */
+window.startEdit = startEdit;
+window.deleteRow = deleteRow;
+window.renderAll = renderAll;
+window.refreshFlatpickr = refreshFlatpickr;
+</script>
+</body>
+</html>
